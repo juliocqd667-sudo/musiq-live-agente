@@ -69,6 +69,35 @@ api:
   max_filas_archivo: 500
   max_kb_archivo: 1024
 
+# Agente Musiq Live (backend/app/agente): de la canción identificada al concierto del artista.
+# La clave de Gemini y las de las fuentes de conciertos van en .env, nunca aquí.
+agente:
+  modelo: gemini-3.8-flash      # se cambia con GEMINI_MODELO en .env
+  umbral_router: 0.6            # confianza mínima del router; por debajo, pide una aclaración
+  max_pasos: 6                  # vueltas del bucle de herramientas de un especialista
+  max_herramientas: 8           # herramientas ejecutadas por consulta, sumando todas las vueltas
+  max_revisiones_plan: 2        # correcciones del plan de viaje antes de entregarlo como no válido
+  max_caracteres_mensaje: 1000
+  max_mensajes: 20              # mensajes de la conversación que se aceptan por consulta
+  timeout_http_s: 10            # tiempo límite de cada API externa
+  presupuesto_max_bs: 100000
+  max_proximos_conciertos: 5
+  # Referencias para validar el plan de viaje. Son estimaciones en bolivianos, no precios reales:
+  # el validador rechaza un plan cuyos costos queden muy por debajo de estos valores.
+  referencias_viaje:
+    factor_ruta: 1.3            # la distancia por carretera es ~30 % mayor que la línea recta
+    bus_bs_por_km: 0.2
+    auto_bs_por_km: 0.6
+    avion_bs_base: 300           # ida o vuelta: tasa e impuestos
+    avion_bs_por_km: 0.5
+    hospedaje_bs_noche: 150
+    comida_bs_dia: 80
+    velocidad_bus_kmh: 55
+    velocidad_auto_kmh: 70
+    velocidad_avion_kmh: 650
+    horas_extra_avion: 3        # traslados y espera en el aeropuerto
+    tolerancia_minimos: 0.6     # un costo es sospechoso si queda por debajo del 60 % de la referencia
+
 # Canciones que siempre entran al catálogo, antes que las más vistas de Genius: las de la
 # demostración y los éxitos que ese ranking deja afuera por ser anteriores a la página o de otro
 # público. Para sumar una, agrega su título y artista. La letra se descarga de LRCLIB a data/raw/,

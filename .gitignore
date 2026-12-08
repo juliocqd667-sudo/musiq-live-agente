@@ -51,3 +51,6 @@ desktop.ini
 
 # ---------- Resultados generados por los scripts ----------
 resultados/
+
+# Bitácoras del agente (cada ejecución en JSONL). Las de ejemplo van en docs/evidencias/.
+registros/
