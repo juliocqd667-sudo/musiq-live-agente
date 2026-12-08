@@ -3,7 +3,8 @@
 Parcial final de Tópicos y Programación Avanzada: un agente de IA con patrones de diseño
 agénticos sobre la aplicación del primer parcial.
 
-- **Estudiante:** _(nombre completo y registro)_
+- **Estudiante:** Julio (GitHub `juliocqd667-sudo`)
+- **Repositorio:** https://github.com/juliocqd667-sudo/musiq-live-agente
 - **Versión base:** proyecto grupal Musiq,
   `Clasificador-Musica-y-letra/identificador-canciones`, commit `cb91055` (main, 2 nov 2026).
   En este repositorio es el primer commit, con la etiqueta `base-primer-parcial`. Todo lo que
@@ -117,12 +118,21 @@ Están en `backend/tests/test_agente.py`. Se ejecutan con
 
 Resultado: **33 pruebas del agente aprobadas**, más las 267 del proyecto base (300 en total).
 
+**Ejecuciones reales con Gemini** (8 dic 2026), guardadas en [evidencias/](evidencias/): caso válido
+con el clasificador real («Cuando Nadie Ve», Morat, probabilidad 1.0), ruta viaje, fuera de
+alcance, y un 503 de Gemini manejado con un mensaje claro.
+
 ## 7. Limitaciones
 
 - Los costos de transporte, hospedaje y comida son referencias en `params.yaml`, no tarifas en
   vivo. El validador las usa como mínimo razonable, y los enlaces llevan a los precios reales.
 - Los próximos conciertos dependen de Ticketmaster, que no cubre todos los países. Sin esa clave,
   el agente avisa que no pudo consultar los conciertos.
+- Gemini a veces responde 503 por picos de demanda. Cada llamada tiene un tiempo límite, se
+  reintenta y luego se pasa a un modelo de respaldo (`modelos_respaldo` en `params.yaml`). Si
+  ninguno responde, el agente lo dice y la bitácora guarda el error.
+- Wikipedia puede rechazar consultas automáticas (403) si el User-Agent no trae los datos de
+  contacto que pide su política de bots. El informe sale igual con las otras fuentes.
 - Algunos nombres de artistas del catálogo perdieron sus tildes al descargarse. La comparación
   sin tildes y con margen lo tolera, y el agente escribe el nombre corregido.
 

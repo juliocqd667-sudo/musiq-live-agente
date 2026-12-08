@@ -16,6 +16,21 @@ Patrones agénticos: **Enrutamiento**, **Uso de herramientas**, **Paralelizació
 **Planificación**. El diseño, el diagrama, la justificación y la matriz de pruebas están en
 [docs/informe_agente.md](docs/informe_agente.md).
 
+## Cumplimiento del enunciado
+
+| Requisito del parcial final | Dónde se cumple |
+| --- | --- |
+| Agente sobre la aplicación del primer parcial | Base: commit `cb91055` (etiqueta `base-primer-parcial`); agente en `backend/app/agente/` |
+| El servicio de predicción original es una herramienta y su resultado real está en el flujo principal | `prediccion.py`: `identificar_cancion` llama a `POST /api/predict`. `especialista.py` no permite responder sin haberlo usado, y con confianza baja y artistas distintos obliga a preguntar |
+| El LLM decide si pide información, ejecuta una operación o responde | Bucle de herramientas en `especialista.py`: `identificar_cancion`, `investigar_artista`, `planificar_viaje` y `responder(tipo = respuesta o pregunta)` |
+| Validación de entradas | `agente.py` (`validar_consulta`, 422 antes de llamar al modelo) y `prediccion.py` (reglas del fragmento del primer parcial) |
+| Tope de llamadas a herramientas | `params.yaml`, sección `agente`: `max_pasos: 6`, `max_herramientas: 8`, `max_revisiones_plan: 2` y tiempos límite |
+| Registro de ruta, herramientas, resultados y errores | `bitacora.py` guarda un JSONL por ejecución en `registros/agente/`. Hay ejecuciones reales con Gemini en [docs/evidencias/](docs/evidencias/) |
+| Al menos 2 patrones, justificados | 4 patrones: Enrutamiento (`router.py`), Uso de herramientas (`especialista.py`), Paralelización (`investigacion.py`) y Planificación (`planificacion.py`). Justificación en [docs/informe_agente.md](docs/informe_agente.md#3-patrones-aplicados) |
+| Al menos 5 pruebas reproducibles: válida, otra ruta o patrón, incompleta, fuera de alcance y falla del servicio | `backend/tests/test_agente.py`, con 33 pruebas que pasan; matriz en [el informe](docs/informe_agente.md#6-matriz-de-pruebas) |
+| Repositorio individual: versión base, historial de autoría e instrucciones | Esta página: [Versión base](#versión-base) y [Configurar y ejecutar](#configurar-las-claves). Historial: `git log base-primer-parcial..HEAD` |
+| Informe técnico con diagrama, patrones, matriz y declaración de uso de IA | [docs/informe_agente.md](docs/informe_agente.md) |
+
 ## Versión base
 
 Este repositorio parte de una copia exacta del proyecto grupal del primer parcial:
@@ -63,7 +78,9 @@ Copia `.env.example` a `.env` (si no lo hiciste) y completa:
 
 Sin las dos últimas, el agente funciona y avisa qué dato no pudo averiguar. Wikipedia,
 MusicBrainz, Open-Meteo (ubicación y clima), el tipo de cambio y los feriados no necesitan clave.
-El modelo se cambia con `GEMINI_MODELO` y los límites, en la sección `agente` de `params.yaml`.
+El modelo principal es `gemini-3.5-flash-lite`, con respaldos si está saturado (Gemini a veces responde 503 por
+picos de demanda). Se cambia con `GEMINI_MODELO`; los respaldos y los límites están en la sección `agente`
+de `params.yaml`.
 
 ### Ejecutar
 
