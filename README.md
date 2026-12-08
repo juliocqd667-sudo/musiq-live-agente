@@ -1,11 +1,113 @@
-# Musiq
+# Musiq Live: del verso al concierto
+
+Agente de IA del **parcial final** de Tópicos y Programación Avanzada, construido sobre Musiq,
+el identificador de canciones por letra del primer parcial.
+
+Escribes un fragmento de una canción en español y Musiq Live:
+
+1. la **identifica** con el clasificador del primer parcial (TF-IDF + Naive Bayes / KNN);
+2. cuenta qué está haciendo el **artista**: su último lanzamiento, su último concierto y sus
+   próximos conciertos, con enlace a las entradas;
+3. si quieres ir, **planifica el viaje**: transporte, fechas, costos en bolivianos validados
+   contra tu presupuesto, itinerario, previsiones (documentos, moneda, clima, feriados) y enlaces
+   a vuelos, hospedaje y ruta.
+
+Patrones agénticos: **Enrutamiento**, **Uso de herramientas**, **Paralelización** y
+**Planificación**. El diseño, el diagrama, la justificación y la matriz de pruebas están en
+[docs/informe_agente.md](docs/informe_agente.md).
+
+## Versión base
+
+Este repositorio parte de una copia exacta del proyecto grupal del primer parcial:
+
+- Repositorio: `Clasificador-Musica-y-letra/identificador-canciones`
+- Commit: `cb910559ba34c73b7b81f617df648d3e28c5218b` (main, 2 de noviembre de 2026)
+- Aquí es el primer commit, con la etiqueta **`base-primer-parcial`**. Sus autores están en
+  [CONTRIBUCIONES.md](CONTRIBUCIONES.md).
+
+Todo lo que viene después de esa etiqueta es el agente. Para ver solo esos cambios:
+
+```bash
+git log --oneline base-primer-parcial..HEAD
+git diff --stat base-primer-parcial
+```
+
+## Agente Musiq Live
+
+```
+backend/app/agente/
+  agente.py          orquestador: valida la entrada, router, especialista, bitácora
+  router.py          Enrutamiento: el LLM elige la ruta y el código aplica el umbral
+  especialista.py    Uso de herramientas: bucle con topes y reglas en código
+  prediccion.py      herramienta identificar_cancion → POST /api/predict (primer parcial)
+  investigacion.py   Paralelización: Wikipedia, MusicBrainz, setlist.fm y Ticketmaster
+  planificacion.py   Planificación: contexto real, propuesta del LLM y validador en código
+  llm.py             interfaz del modelo y su implementación con Gemini
+  http.py            cliente HTTP con caché y modos real / grabar / demo
+  bitacora.py        registro JSONL de cada ejecución en registros/agente/
+backend/app/routers/agente.py   POST /api/agente
+frontend/src/pages/EnVivo.jsx   conversación con el agente (menú «En vivo»)
+frontend/src/components/PanelMusiqLive.jsx   panel del artista en el resultado
+backend/tests/test_agente.py    pruebas del agente
+```
+
+### Configurar las claves
+
+Copia `.env.example` a `.env` (si no lo hiciste) y completa:
+
+| Variable | Para qué | Cómo obtenerla |
+| --- | --- | --- |
+| `GEMINI_API_KEY` | El modelo del agente (obligatoria) | Gratis en [Google AI Studio](https://aistudio.google.com/apikey). La suscripción a Gemini o Google One no la incluye: es otra cosa. |
+| `TICKETMASTER_API_KEY` | Próximos conciertos | Gratis en [developer.ticketmaster.com](https://developer.ticketmaster.com) (la «Consumer Key»). |
+| `SETLISTFM_API_KEY` | Último concierto | Gratis en [api.setlist.fm](https://api.setlist.fm/docs/1.0/index.html). |
+
+Sin las dos últimas, el agente funciona y avisa qué dato no pudo averiguar. Wikipedia,
+MusicBrainz, Open-Meteo (ubicación y clima), el tipo de cambio y los feriados no necesitan clave.
+El modelo se cambia con `GEMINI_MODELO` y los límites, en la sección `agente` de `params.yaml`.
+
+### Ejecutar
+
+Igual que el proyecto base (ver [Levantar la API](#levantar-la-api) y
+[Levantar el frontend](#levantar-el-frontend)). Con la API y la web corriendo:
+
+- En http://localhost:5173, busca un fragmento: debajo del resultado aparece el panel
+  **Musiq Live** con el artista, y el botón **Planear cómo ir al concierto**.
+- En el menú **En vivo** está la conversación completa con el agente y su bitácora.
+- Por API: `POST http://localhost:8000/api/agente` con
+  `{"mensajes": [{"rol": "usuario", "texto": "<fragmento>"}]}` (documentado en
+  http://localhost:8000/api/docs).
+
+El agente llama al servicio de predicción por HTTP, en `MUSIQ_API_URL` (por defecto
+`http://127.0.0.1:8000`, la misma API).
+
+### Bitácora y modo demo
+
+Cada ejecución queda en `registros/agente/<id>.jsonl`: ruta, llamadas al modelo, herramientas
+con sus argumentos y resultados, compuertas, errores y tiempos.
+
+Para la defensa, sin depender de la red de las API externas:
+
+1. `AGENTE_MODO=grabar` en `.env`, y haz las consultas de la demostración: las respuestas de
+   las API se guardan en `backend/app/agente/grabaciones/`, sin las claves.
+2. `AGENTE_MODO=demo`: el agente usa solo lo grabado. Gemini y el clasificador siguen siendo
+   reales.
+
+### Pruebas del agente
+
+```bash
+pytest backend/tests/test_agente.py -v
+```
+
+No necesitan clave ni internet: el modelo de lenguaje es un guion, el clasificador es el real
+(con el modelo provisional) y las API externas devuelven respuestas fijas.
+
+# Proyecto base: Musiq
 
 Identificador de canciones por letra: escribe o canta un fragmento de una canción en
 español y el sistema dice cómo se llama y quién la canta.
 
-Proyecto integrador de **Tópicos y Programación Avanzada**. La tarea es una
-clasificación de texto supervisada multiclase: cada canción del catálogo es una clase.
-El fragmento pasa por un pipeline de NLP (limpieza, normalización, stop words,
+La tarea es una clasificación de texto supervisada multiclase: cada canción del catálogo es una
+clase. El fragmento pasa por un pipeline de NLP (limpieza, normalización, stop words,
 stemming o lematización, n-gramas y TF-IDF) y lo clasifica un modelo KNN o Naive Bayes.
 
 ## Arquitectura
@@ -51,8 +153,8 @@ params.yaml             todos los parámetros del modelo y del NLP
 ### Windows (PowerShell)
 
 ```powershell
-git clone https://github.com/Clasificador-Musica-y-letra/identificador-canciones.git
-cd identificador-canciones
+git clone https://github.com/juliocqd667-sudo/musiq-live-agente.git
+cd musiq-live-agente
 py -3.12 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
@@ -66,8 +168,8 @@ Si PowerShell bloquea la activación del entorno, ejecuta una sola vez:
 ### Linux y macOS
 
 ```bash
-git clone https://github.com/Clasificador-Musica-y-letra/identificador-canciones.git
-cd identificador-canciones
+git clone https://github.com/juliocqd667-sudo/musiq-live-agente.git
+cd musiq-live-agente
 python3.12 -m venv .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip
@@ -173,7 +275,7 @@ define `VITE_API_URL` en `frontend/.env` (plantilla en `frontend/.env.example`).
 La búsqueda por voz usa la Web Speech API del navegador: funciona en Chrome y Edge, con
 internet, y necesita permiso para usar el micrófono.
 
-## Flujo de trabajo
+## Flujo de trabajo (del proyecto grupal)
 
 1. Actualiza `main` y crea una rama por tarea:
    `git switch main && git pull && git switch -c feat/knn-coseno`
@@ -198,9 +300,10 @@ git config --global user.email "tu-correo-de-github@ejemplo.com"
 Las letras vienen del dataset público
 [Genius Song Lyrics with Language Information](https://www.kaggle.com/datasets/carlosgdcj/genius-song-lyrics-with-language-information)
 y, las de la demostración, de [LRCLIB](https://lrclib.net). Tienen derechos de autor. Por eso
-el repositorio es privado, los datos crudos no se suben a Git (se descargan con un script), la
-aplicación nunca muestra la letra completa y el uso es solo académico.
+las letras no se suben a Git (se descargan con un script), la aplicación y el agente nunca
+muestran la letra completa y el uso es solo académico.
 
 ## Equipo
 
-Ver [CONTRIBUCIONES.md](CONTRIBUCIONES.md).
+Proyecto base: ver [CONTRIBUCIONES.md](CONTRIBUCIONES.md). Agente Musiq Live: trabajo individual
+del parcial final.
