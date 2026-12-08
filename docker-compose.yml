@@ -1,0 +1,24 @@
+# Base de datos del proyecto. Levantar con:  docker compose up -d
+# Los valores salen del archivo .env (copiar .env.example a .env).
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: identificador-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    # 5433 en la PC para no chocar con un Postgres instalado localmente (5432).
+    ports:
+      - "${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - datos_postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  datos_postgres:

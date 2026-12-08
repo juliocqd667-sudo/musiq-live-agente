@@ -1,0 +1,28 @@
+# Dependencias de ejecución con versiones fijas (reproducibilidad).
+# Python 3.12. Quien agregue una librería la fija aquí en su propio pull request.
+
+# Datos y machine learning
+numpy==2.5.4
+pandas==3.1.0
+pyarrow==26.0.0
+scikit-learn==1.9.1
+joblib==1.6.0
+pyyaml==6.0.3
+
+# NLP
+nltk==3.10.4
+spacy==3.8.18
+es-core-news-sm @ https://github.com/explosion/spacy-models/releases/download/es_core_news_sm-3.8.0/es_core_news_sm-3.8.0-py3-none-any.whl
+
+# API
+fastapi==0.162.0
+uvicorn[standard]==0.54.0
+python-multipart==0.0.32
+
+# Base de datos y cuentas (Backend 1)
+python-dotenv==1.2.4
+SQLAlchemy==2.1.6
+psycopg[binary]==3.3.6
+bcrypt==5.0.0
+PyJWT==2.15.1
+email-validator==2.3.0

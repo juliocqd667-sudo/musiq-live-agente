@@ -1,0 +1,12 @@
+# Herramientas de desarrollo: pruebas y estilo de código.
+-r requirements.txt
+
+pytest==9.2.0
+pytest-cov==7.1.0
+httpx==0.28.1
+ruff==0.17.3
+
+# Notebooks: ejecutarlos y dibujar sus gráficos.
+ipykernel==7.4.0
+nbconvert==7.17.2
+matplotlib==3.11.2

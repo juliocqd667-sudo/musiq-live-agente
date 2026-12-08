@@ -1,0 +1,397 @@
+# Parámetros del proyecto: datos, NLP, vectorizador, modelos, experimentos y API.
+# Lo leen el entrenamiento (python -m src.pipeline) y la API con src.config.cargar_params().
+# Cada dueño ajusta su sección en su propio pull request.
+
+datos:
+  catalogo: 500              # canciones del catálogo (= clases): canciones_demo y las más vistas
+  lineas_por_fragmento: 2
+  min_fragmentos: 10         # canciones con menos fragmentos distintos se descartan
+  test_size: 0.2             # 80 / 20 dentro de cada canción
+  semilla: 42
+
+nlp:
+  reduccion: lema            # lema (spaCy) | stem (Snowball)
+  stopwords: muletillas      # muletillas | spacy (lista de spaCy + muletillas)
+  muletillas:                # ruido del dominio que no identifica una canción
+    - ah
+    - ay
+    - eh
+    - ey
+    - hey
+    - mmm
+    - oh
+    - ooh
+    - uh
+    - uoh
+    - wo
+    - woh
+    - yeah
+    - yeh
+
+vectorizador:                # qué hace cada parámetro: src/nlp/vectorizador.py
+  analyzer: word             # word | char_wb (n-gramas de caracteres para la voz)
+  ngram_range: [1, 2]        # con char_wb: [3, 5]
+  max_features: 50000        # tamaño máximo del vocabulario
+  min_df: 1                 # frecuencia mínima: basta con un fragmento
+  max_df: 0.5                # frecuencia máxima: fuera lo que está en más de la mitad
+  sublinear_tf: true         # 1 + log(tf)
+
+ruido:                       # prueba con errores: src/data/ruido.py
+  quitar_palabras: 0.2       # proporción de palabras que se pierden
+  borrar_tildes: true
+  cambiar_letras: 0.2        # proporción de las letras que suenan parecido a otra
+
+modelos:
+  knn:
+    k: [1, 3, 5, 10]
+    weights: [uniform, distance]
+  nb:
+    # Con TF-IDF cada fragmento suma poco: con 500 canciones un alpha grande tapa lo aprendido.
+    alpha: [0.0001, 0.001, 0.01, 0.1, 0.5, 1.0]
+
+experimentos:
+  cv: 5                      # StratifiedKFold por canción
+  scoring: accuracy          # acierto top-1
+  ngram_ranges: [[1, 1], [1, 2]]     # n-gramas de palabras
+  ngram_ranges_caracteres: [[3, 5]]  # n-gramas de caracteres (char_wb)
+
+entrenamiento:
+  datos: data/processed/fragmentos.csv   # columnas titulo, artista, fragmento y particion
+  rapido:                    # --rapido: sin experimentos, con nlp y vectorizador de arriba
+    modelo: naive_bayes
+    parametros: {alpha: 0.001}
+
+api:
+  min_palabras: 3
+  max_caracteres: 1000
+  umbral_confianza_baja: 0.3 # probabilidad mínima para no avisar «no la reconozco»
+  umbral_parecido: 0.4       # coseno mínimo con el fragmento más parecido del catálogo
+  max_filas_archivo: 500
+  max_kb_archivo: 1024
+
+# Canciones que siempre entran al catálogo, antes que las más vistas de Genius: las de la
+# demostración y los éxitos que ese ranking deja afuera por ser anteriores a la página o de otro
+# público. Para sumar una, agrega su título y artista. La letra se descarga de LRCLIB a data/raw/,
+# que no se sube a Git.
+canciones_demo:
+  # Las de la demostración
+  - {titulo: Gasolina, artista: Daddy Yankee}
+  - {titulo: Tití Me Preguntó, artista: Bad Bunny}
+  - {titulo: Danza Kuduro, artista: Don Omar}
+  - {titulo: Provenza, artista: Karol G}
+  - {titulo: Ay Vamos, artista: J Balvin}
+  - {titulo: La Incondicional, artista: Luis Miguel}
+  - {titulo: Dejaría Todo, artista: Chayanne}
+  - {titulo: Entra En Mi Vida, artista: Sin Bandera}
+  - {titulo: Bésame, artista: Ricardo Montaner}
+  - {titulo: Por Amarte Así, artista: Cristian Castro}
+  - {titulo: Nunca Es Suficiente, artista: Los Ángeles Azules}
+  - {titulo: Un Finde, artista: Ke Personajes}
+  - {titulo: Una Cerveza, artista: Ráfaga}
+  - {titulo: Yo Tomo Licor, artista: Amar Azul}
+  - {titulo: No Me Arrepiento de Este Amor, artista: Gilda}
+  - {titulo: De Música Ligera, artista: Soda Stereo}
+  - {titulo: Antología, artista: Shakira}
+  - {titulo: La Camisa Negra, artista: Juanes}
+  - {titulo: Vivir Mi Vida, artista: Marc Anthony}
+  - {titulo: Clavado En Un Bar, artista: Maná}
+  # Baladas y pop latino
+  - {titulo: Ahora Te Puedes Marchar, artista: Luis Miguel}
+  - {titulo: Culpable O No, artista: Luis Miguel}
+  - {titulo: Hasta Que Me Olvides, artista: Luis Miguel}
+  - {titulo: Cuando Calienta El Sol, artista: Luis Miguel}
+  - {titulo: Sabor A Mí, artista: Luis Miguel}
+  - {titulo: No Sé Tú, artista: Luis Miguel}
+  - {titulo: Querida, artista: Juan Gabriel}
+  - {titulo: Amor Eterno, artista: Juan Gabriel}
+  - {titulo: Hasta Que Te Conocí, artista: Juan Gabriel}
+  - {titulo: Así Fue, artista: Juan Gabriel}
+  - {titulo: El Triste, artista: José José}
+  - {titulo: Almohada, artista: José José}
+  - {titulo: Lo Dudo, artista: José José}
+  - {titulo: Gavilán O Paloma, artista: José José}
+  - {titulo: La Gata Bajo La Lluvia, artista: Rocío Dúrcal}
+  - {titulo: Como Tu Mujer, artista: Rocío Dúrcal}
+  - {titulo: Costumbres, artista: Rocío Dúrcal}
+  - {titulo: Quién Como Tú, artista: Ana Gabriel}
+  - {titulo: Simplemente Amigos, artista: Ana Gabriel}
+  - {titulo: Evidencias, artista: Ana Gabriel}
+  - {titulo: Si No Te Hubieras Ido, artista: Marco Antonio Solís}
+  - {titulo: O Me Voy O Te Vas, artista: Marco Antonio Solís}
+  - {titulo: Más Que Tu Amigo, artista: Marco Antonio Solís}
+  - {titulo: Tu Cárcel, artista: Los Bukis}
+  - {titulo: Mi Mayor Necesidad, artista: Los Bukis}
+  - {titulo: Vivir Así Es Morir De Amor, artista: Camilo Sesto}
+  - {titulo: Perdóname, artista: Camilo Sesto}
+  - {titulo: Algo De Mí, artista: Camilo Sesto}
+  - {titulo: Hey, artista: Julio Iglesias}
+  - {titulo: Me Olvidé De Vivir, artista: Julio Iglesias}
+  - {titulo: Corazón Partío, artista: Alejandro Sanz}
+  - {titulo: Amiga Mía, artista: Alejandro Sanz}
+  - {titulo: Cuando Nadie Me Ve, artista: Alejandro Sanz}
+  - {titulo: "Y, ¿Si Fuera Ella?", artista: Alejandro Sanz}
+  - {titulo: María, artista: Ricky Martin}
+  - {titulo: Vuelve, artista: Ricky Martin}
+  - {titulo: Tu Recuerdo, artista: Ricky Martin}
+  - {titulo: Experiencia Religiosa, artista: Enrique Iglesias}
+  - {titulo: Héroe, artista: Enrique Iglesias}
+  - {titulo: Bailamos, artista: Enrique Iglesias}
+  - {titulo: Historia De Taxi, artista: Ricardo Arjona}
+  - {titulo: Señora De Las Cuatro Décadas, artista: Ricardo Arjona}
+  - {titulo: Te Conozco, artista: Ricardo Arjona}
+  - {titulo: Mujeres, artista: Ricardo Arjona}
+  - {titulo: Dime Que No, artista: Ricardo Arjona}
+  - {titulo: Fuiste Tú, artista: Ricardo Arjona}
+  - {titulo: Te Amo, artista: Franco De Vita}
+  - {titulo: Si La Ves, artista: Franco De Vita}
+  - {titulo: Tan Enamorados, artista: Ricardo Montaner}
+  - {titulo: La Cima Del Cielo, artista: Ricardo Montaner}
+  - {titulo: Déjame Llorar, artista: Ricardo Montaner}
+  - {titulo: Torero, artista: Chayanne}
+  - {titulo: Salomé, artista: Chayanne}
+  - {titulo: Tiempo De Vals, artista: Chayanne}
+  - {titulo: Y Tú Te Vas, artista: Chayanne}
+  - {titulo: Kilómetros, artista: Sin Bandera}
+  - {titulo: Mientes Tan Bien, artista: Sin Bandera}
+  - {titulo: Que Lloro, artista: Sin Bandera}
+  - {titulo: Azul, artista: Cristian Castro}
+  - {titulo: Lloviendo Estrellas, artista: Cristian Castro}
+  - {titulo: Yo Quería, artista: Cristian Castro}
+  - {titulo: Mi Vida Sin Tu Amor, artista: Cristian Castro}
+  - {titulo: Me Dediqué A Perderte, artista: Alejandro Fernández}
+  - {titulo: Se Me Va La Voz, artista: Alejandro Fernández}
+  - {titulo: Como Quien Pierde Una Estrella, artista: Alejandro Fernández}
+  - {titulo: Volver Volver, artista: Vicente Fernández}
+  - {titulo: El Rey, artista: Vicente Fernández}
+  - {titulo: Mujeres Divinas, artista: Vicente Fernández}
+  - {titulo: Acá Entre Nos, artista: Vicente Fernández}
+  - {titulo: Piel Morena, artista: Thalía}
+  - {titulo: Amor A La Mexicana, artista: Thalía}
+  - {titulo: Ni Una Sola Palabra, artista: Paulina Rubio}
+  - {titulo: Y Yo Sigo Aquí, artista: Paulina Rubio}
+  - {titulo: Como La Flor, artista: Selena}
+  - {titulo: Amor Prohibido, artista: Selena}
+  - {titulo: Bidi Bidi Bom Bom, artista: Selena}
+  - {titulo: Yo Quisiera, artista: Reik}
+  - {titulo: Invierno, artista: Reik}
+  - {titulo: Noviembre Sin Ti, artista: Reik}
+  - {titulo: Espacio Sideral, artista: Jesse & Joy}
+  - {titulo: Dueles, artista: Jesse & Joy}
+  - {titulo: ¡Corre!, artista: Jesse & Joy}
+  - {titulo: Todo Cambió, artista: Camila}
+  - {titulo: Mientes, artista: Camila}
+  - {titulo: Aléjate De Mí, artista: Camila}
+  - {titulo: Cómo Te Atreves, artista: Morat}
+  - {titulo: Besos En Guerra, artista: Morat}
+  - {titulo: "Yo Contigo, Tú Conmigo", artista: Morat}
+  - {titulo: Vida De Rico, artista: Camilo}
+  - {titulo: Tutu, artista: Camilo}
+  - {titulo: Traicionera, artista: Sebastián Yatra}
+  - {titulo: Tacones Rojos, artista: Sebastián Yatra}
+  - {titulo: No Me Doy Por Vencido, artista: Luis Fonsi}
+  - {titulo: Aquí Estoy Yo, artista: Luis Fonsi}
+  - {titulo: Color Esperanza, artista: Diego Torres}
+  - {titulo: Solamente Tú, artista: Pablo Alborán}
+  - {titulo: Ave María, artista: David Bisbal}
+  - {titulo: Bulería, artista: David Bisbal}
+  - {titulo: Tu Falta De Querer, artista: Mon Laferte}
+  - {titulo: Amárrame, artista: Mon Laferte}
+  - {titulo: Limón Y Sal, artista: Julieta Venegas}
+  - {titulo: Me Voy, artista: Julieta Venegas}
+  - {titulo: Hasta La Raíz, artista: Natalia Lafourcade}
+  - {titulo: Rebelde, artista: RBD}
+  - {titulo: Sálvame, artista: RBD}
+  - {titulo: Maldita Primavera, artista: Yuri}
+  - {titulo: Olvídame Y Pega La Vuelta, artista: Pimpinela}
+  - {titulo: Amigo, artista: Roberto Carlos}
+  - {titulo: Un Millón De Amigos, artista: Roberto Carlos}
+  - {titulo: Y Volveré, artista: Los Ángeles Negros}
+  - {titulo: Rosa Rosa, artista: Sandro}
+  - {titulo: Libre, artista: Nino Bravo}
+  - {titulo: Un Beso Y Una Flor, artista: Nino Bravo}
+  - {titulo: Yo Soy Aquel, artista: Raphael}
+  - {titulo: Mi Gran Noche, artista: Raphael}
+  - {titulo: Gracias A La Vida, artista: Mercedes Sosa}
+  - {titulo: Alfonsina Y El Mar, artista: Mercedes Sosa}
+  - {titulo: Todo Cambia, artista: Mercedes Sosa}
+  - {titulo: Ojalá, artista: Silvio Rodríguez}
+  - {titulo: Unicornio, artista: Silvio Rodríguez}
+  - {titulo: Mediterráneo, artista: Joan Manuel Serrat}
+  - {titulo: Y Nos Dieron Las Diez, artista: Joaquín Sabina}
+  - {titulo: 19 Días Y 500 Noches, artista: Joaquín Sabina}
+  - {titulo: No Soy De Aquí Ni Soy De Allá, artista: Facundo Cabral}
+  # Rock y pop en español
+  - {titulo: Persiana Americana, artista: Soda Stereo}
+  - {titulo: En La Ciudad De La Furia, artista: Soda Stereo}
+  - {titulo: Trátame Suavemente, artista: Soda Stereo}
+  - {titulo: Cuando Pase El Temblor, artista: Soda Stereo}
+  - {titulo: Crimen, artista: Gustavo Cerati}
+  - {titulo: Adiós, artista: Gustavo Cerati}
+  - {titulo: Rayando El Sol, artista: Maná}
+  - {titulo: Oye Mi Amor, artista: Maná}
+  - {titulo: Mariposa Traicionera, artista: Maná}
+  - {titulo: En El Muelle De San Blas, artista: Maná}
+  - {titulo: Labios Compartidos, artista: Maná}
+  - {titulo: Vivir Sin Aire, artista: Maná}
+  - {titulo: Lamento Boliviano, artista: Enanitos Verdes}
+  - {titulo: La Muralla Verde, artista: Enanitos Verdes}
+  - {titulo: Tus Viejas Cartas, artista: Enanitos Verdes}
+  - {titulo: La Negra Tomasa, artista: Caifanes}
+  - {titulo: Afuera, artista: Caifanes}
+  - {titulo: Entre Dos Tierras, artista: Héroes Del Silencio}
+  - {titulo: La Chispa Adecuada, artista: Héroes Del Silencio}
+  - {titulo: El Baile De Los Que Sobran, artista: Los Prisioneros}
+  - {titulo: Tren Al Sur, artista: Los Prisioneros}
+  - {titulo: Devuélveme A Mi Chica, artista: Hombres G}
+  - {titulo: Venezia, artista: Hombres G}
+  - {titulo: Hijo De La Luna, artista: Mecano}
+  - {titulo: Mujer Contra Mujer, artista: Mecano}
+  - {titulo: La Playa, artista: La Oreja De Van Gogh}
+  - {titulo: Puedes Contar Conmigo, artista: La Oreja De Van Gogh}
+  - {titulo: Cuídate, artista: La Oreja De Van Gogh}
+  - {titulo: Eres, artista: Café Tacvba}
+  - {titulo: La Ingrata, artista: Café Tacvba}
+  - {titulo: Las Flores, artista: Café Tacvba}
+  - {titulo: Matador, artista: Los Fabulosos Cadillacs}
+  - {titulo: Vasos Vacíos, artista: Los Fabulosos Cadillacs}
+  - {titulo: Mal Bicho, artista: Los Fabulosos Cadillacs}
+  - {titulo: Demoliendo Hoteles, artista: Charly García}
+  - {titulo: No Soy Un Extraño, artista: Charly García}
+  - {titulo: Mariposa Tecknicolor, artista: Fito Páez}
+  - {titulo: A Rodar Mi Vida, artista: Fito Páez}
+  - {titulo: El Amor Después Del Amor, artista: Fito Páez}
+  - {titulo: Flaca, artista: Andrés Calamaro}
+  - {titulo: Crímenes Perfectos, artista: Andrés Calamaro}
+  - {titulo: Un Pacto, artista: Bersuit Vergarabat}
+  - {titulo: Señor Cobranza, artista: Bersuit Vergarabat}
+  - {titulo: La Guitarra, artista: Los Auténticos Decadentes}
+  - {titulo: Loco (Tu Forma De Ser), artista: Los Auténticos Decadentes}
+  - {titulo: Mil Horas, artista: Los Abuelos De La Nada}
+  - {titulo: Don, artista: Miranda!}
+  - {titulo: Yo Te Diré, artista: Miranda!}
+  - {titulo: Soñé, artista: Zoé}
+  - {titulo: Labios Rotos, artista: Zoé}
+  - {titulo: Frijolero, artista: Molotov}
+  - {titulo: A Dios Le Pido, artista: Juanes}
+  - {titulo: Fotografía, artista: Juanes}
+  - {titulo: Es Por Ti, artista: Juanes}
+  - {titulo: Me Enamora, artista: Juanes}
+  - {titulo: Volverte A Ver, artista: Juanes}
+  - {titulo: Ojos Así, artista: Shakira}
+  - {titulo: Estoy Aquí, artista: Shakira}
+  - {titulo: "Ciega, Sordomuda", artista: Shakira}
+  - {titulo: Inevitable, artista: Shakira}
+  - {titulo: Loba, artista: Shakira}
+  - {titulo: La Tortura, artista: Shakira}
+  - {titulo: Waka Waka (Esto Es África), artista: Shakira}
+  - {titulo: Si Te Vas, artista: Shakira}
+  - {titulo: La Gota Fría, artista: Carlos Vives}
+  - {titulo: Fruta Fresca, artista: Carlos Vives}
+  - {titulo: La Tierra Del Olvido, artista: Carlos Vives}
+  - {titulo: Zapatillas, artista: El Canto Del Loco}
+  - {titulo: Besos, artista: El Canto Del Loco}
+  - {titulo: Sin Ti No Soy Nada, artista: Amaral}
+  - {titulo: Vino Tinto, artista: Estopa}
+  # Salsa, bachata y merengue
+  - {titulo: Valió La Pena, artista: Marc Anthony}
+  - {titulo: Tu Amor Me Hace Bien, artista: Marc Anthony}
+  - {titulo: Y Hubo Alguien, artista: Marc Anthony}
+  - {titulo: Ahora Quién, artista: Marc Anthony}
+  - {titulo: La Vida Es Un Carnaval, artista: Celia Cruz}
+  - {titulo: La Negra Tiene Tumbao, artista: Celia Cruz}
+  - {titulo: El Cantante, artista: Héctor Lavoe}
+  - {titulo: Periódico De Ayer, artista: Héctor Lavoe}
+  - {titulo: Pedro Navaja, artista: Rubén Blades}
+  - {titulo: Plástico, artista: Rubén Blades}
+  - {titulo: Cali Pachanguero, artista: Grupo Niche}
+  - {titulo: Una Aventura, artista: Grupo Niche}
+  - {titulo: La Rebelión, artista: Joe Arroyo}
+  - {titulo: Que Alguien Me Diga, artista: Gilberto Santa Rosa}
+  - {titulo: Bachata Rosa, artista: Juan Luis Guerra}
+  - {titulo: Ojalá Que Llueva Café, artista: Juan Luis Guerra}
+  - {titulo: La Bilirrubina, artista: Juan Luis Guerra}
+  - {titulo: Burbujas De Amor, artista: Juan Luis Guerra}
+  - {titulo: Obsesión, artista: Aventura}
+  - {titulo: Un Beso, artista: Aventura}
+  - {titulo: Dile Al Amor, artista: Aventura}
+  - {titulo: Propuesta Indecente, artista: Romeo Santos}
+  - {titulo: Eres Mía, artista: Romeo Santos}
+  - {titulo: Imitadora, artista: Romeo Santos}
+  - {titulo: Corazón Sin Cara, artista: Prince Royce}
+  - {titulo: Darte Un Beso, artista: Prince Royce}
+  # Reguetón y urbano
+  - {titulo: Despacito, artista: Luis Fonsi}
+  - {titulo: Dile, artista: Don Omar}
+  - {titulo: Pobre Diabla, artista: Don Omar}
+  - {titulo: Virtual Diva, artista: Don Omar}
+  - {titulo: Salió El Sol, artista: Don Omar}
+  - {titulo: Rompe, artista: Daddy Yankee}
+  - {titulo: "Lo Que Pasó, Pasó", artista: Daddy Yankee}
+  - {titulo: Limbo, artista: Daddy Yankee}
+  - {titulo: Llamado De Emergencia, artista: Daddy Yankee}
+  - {titulo: Rakata, artista: Wisin & Yandel}
+  - {titulo: Pam Pam, artista: Wisin & Yandel}
+  - {titulo: Abusadora, artista: Wisin & Yandel}
+  - {titulo: Baila Morena, artista: Héctor & Tito}
+  - {titulo: Quiero Bailar, artista: Ivy Queen}
+  - {titulo: Atrévete-Te-Te, artista: Calle 13}
+  - {titulo: Latinoamérica, artista: Calle 13}
+  - {titulo: Travesuras, artista: Nicky Jam}
+  - {titulo: Hasta El Amanecer, artista: Nicky Jam}
+  - {titulo: Felices Los 4, artista: Maluma}
+  - {titulo: Borró Cassette, artista: Maluma}
+  - {titulo: Ginza, artista: J Balvin}
+  - {titulo: 6 AM, artista: J Balvin}
+  - {titulo: Ambiente, artista: J Balvin}
+  - {titulo: Bichota, artista: Karol G}
+  - {titulo: Mamiii, artista: Karol G}
+  - {titulo: Si Antes Te Hubiera Conocido, artista: Karol G}
+  - {titulo: Me Porto Bonito, artista: Bad Bunny}
+  - {titulo: Ojitos Lindos, artista: Bad Bunny}
+  - {titulo: Moscow Mule, artista: Bad Bunny}
+  - {titulo: Efecto, artista: Bad Bunny}
+  - {titulo: Callaíta, artista: Bad Bunny}
+  - {titulo: Yo Perreo Sola, artista: Bad Bunny}
+  - {titulo: Neverita, artista: Bad Bunny}
+  - {titulo: Síguelo Bailando, artista: Ozuna}
+  - {titulo: Dile Que Tú Me Quieres, artista: Ozuna}
+  - {titulo: Todo De Ti, artista: Rauw Alejandro}
+  - {titulo: Tattoo, artista: Rauw Alejandro}
+  - {titulo: Feliz Cumpleaños Ferxxo, artista: Feid}
+  - {titulo: Normal, artista: Feid}
+  - {titulo: LALA, artista: Myke Towers}
+  - {titulo: Pepas, artista: Farruko}
+  - {titulo: Ella Baila Sola, artista: Eslabon Armado}
+  - {titulo: La Bebé, artista: Yng Lvcas}
+  - {titulo: "Quevedo: Bzrp Music Sessions, Vol. 52", artista: Bizarrap}
+  - {titulo: "Shakira: Bzrp Music Sessions, Vol. 53", artista: Bizarrap}
+  - {titulo: TQG, artista: Karol G}
+  - {titulo: No Se Va, artista: Grupo Frontera}
+  # Regional mexicano, cumbia y andina
+  - {titulo: La Puerta Negra, artista: Los Tigres Del Norte}
+  - {titulo: Jefe De Jefes, artista: Los Tigres Del Norte}
+  - {titulo: Contrabando Y Traición, artista: Los Tigres Del Norte}
+  - {titulo: Te Hice Mal, artista: Los Temerarios}
+  - {titulo: Mi Vida Eres Tú, artista: Los Temerarios}
+  - {titulo: Aire, artista: Intocable}
+  - {titulo: Hermosa Experiencia, artista: Banda MS}
+  - {titulo: Adiós Amor, artista: Christian Nodal}
+  - {titulo: De Los Besos Que Te Di, artista: Christian Nodal}
+  - {titulo: Cómo Te Voy A Olvidar, artista: Los Ángeles Azules}
+  - {titulo: El Listón De Tu Pelo, artista: Los Ángeles Azules}
+  - {titulo: 17 Años, artista: Los Ángeles Azules}
+  - {titulo: Mentirosa, artista: Ráfaga}
+  - {titulo: Fuiste, artista: Gilda}
+  - {titulo: Corazón Valiente, artista: Gilda}
+  - {titulo: Lo Mejor Del Amor, artista: Rodrigo}
+  - {titulo: Y Voló Voló, artista: Rodrigo}
+  - {titulo: Soy Cordobés, artista: Rodrigo}
+  - {titulo: Se Te Ve La Tanga, artista: Damas Gratis}
+  - {titulo: Duraznito, artista: Pibes Chorros}
+  - {titulo: Soy Sabalero, artista: Los Palmeras}
+  - {titulo: Bombón Asesino, artista: Los Palmeras}
+  - {titulo: Que Bello, artista: La Sonora Dinamita}
+  - {titulo: Mi Cucu, artista: La Sonora Dinamita}
+  - {titulo: El Arbolito, artista: Grupo Néctar}
+  - {titulo: Wa Ya Yay, artista: Los Kjarkas}
+  - {titulo: La Bomba, artista: Azul Azul}

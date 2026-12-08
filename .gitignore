@@ -1,0 +1,53 @@
+# ---------- Datos y modelos (no se suben a Git) ----------
+# Las letras tienen derechos de autor: los datos se regeneran con el script de descarga.
+data/raw/*
+data/processed/*
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+
+# El modelo y sus métricas se regeneran con: python -m src.pipeline
+models/*.joblib
+models/*.pkl
+models/metrics.json
+models/cache/
+
+# ---------- Secretos ----------
+.env
+.env.*
+!.env.example
+kaggle.json
+
+# ---------- Python ----------
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+env/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# ---------- Jupyter ----------
+.ipynb_checkpoints/
+
+# ---------- Node / frontend ----------
+node_modules/
+frontend/dist/
+npm-debug.log*
+
+# ---------- Editores y sistema ----------
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---------- Resultados generados por los scripts ----------
+resultados/
