@@ -27,6 +27,7 @@ from backend.app.agente.agente import (
     AgenteMusiqLive,
 )
 from backend.app.agente.config import cargar_config
+from backend.app.agente.demo import FUENTE_DEMO, conciertos_demo
 from backend.app.agente.especialista import MENSAJE_PREDICCION_CAIDA
 from backend.app.agente.esquemas import (
     Concierto,
@@ -40,7 +41,13 @@ from backend.app.agente.esquemas import (
 from backend.app.agente.http import ClienteHTTP
 from backend.app.agente.investigacion import Investigador
 from backend.app.agente.llm import ErrorLLM, LlamadaHerramienta
-from backend.app.agente.planificacion import Contexto, validar
+from backend.app.agente.planificacion import (
+    Contexto,
+    Geografia,
+    enlaces,
+    previsiones,
+    validar,
+)
 from backend.app.agente.textos import mismo_nombre, numeros_en
 from backend.app.main import app, cargar_predictor
 from src.modelo_provisional import entrenar_provisional
@@ -633,6 +640,89 @@ def test_validador_exige_el_dia_del_concierto_en_el_itinerario(contexto):
     plan = propuesta()
     plan.itinerario = [PasoItinerario(fecha="2027-02-19", actividad="Viaje")]
     assert any("día del concierto" in p for p in validar(plan, contexto).problemas)
+
+
+# ── Conciertos de demostración (sin claves de setlist.fm ni Ticketmaster) ───────────────
+
+
+def test_conciertos_demo_son_repetibles_futuros_y_estan_marcados():
+    ultimo, proximos = conciertos_demo("Mara Sol", HOY)
+    assert (ultimo, proximos) == conciertos_demo("Mara Sol", HOY)  # la demo se puede repetir
+    assert ultimo.fecha < HOY < proximos[0].fecha
+    assert [c.fecha for c in proximos] == sorted(c.fecha for c in proximos)
+    assert (proximos[0].fecha - HOY).days < 16  # el primero cae dentro del pronóstico del clima
+    todos = [ultimo, *proximos]
+    assert all(c.fuente == FUENTE_DEMO and c.url is None for c in todos)  # sin enlaces falsos
+    assert len({(c.lugar, c.ciudad) for c in todos}) == 4
+    assert all(c.precio_min and c.moneda and c.hora for c in proximos)
+
+
+def test_sin_claves_el_modo_demo_avisa_y_no_consulta_esas_api():
+    hosts = []
+
+    def registrar(request):
+        hosts.append(request.url.host)
+        return api_externa(request)
+
+    async def correr(demo):
+        http = ClienteHTTP(timeout_s=5, transporte=httpx.MockTransport(registrar))
+        investigador = Investigador(http, setlistfm_api_key=None, ticketmaster_api_key=None,
+                                    max_proximos=2, hoy=lambda: HOY, pausa_musicbrainz_s=0,
+                                    conciertos_demo=demo)
+        return await investigador.investigar("Mara Sol")
+
+    sin_demo = asyncio.run(correr(False))  # por defecto no se simula nada
+    assert sin_demo.ultimo_concierto is None and sin_demo.proximos_conciertos == []
+
+    informe = asyncio.run(correr(True))
+    assert informe.ultimo_concierto.fuente == FUENTE_DEMO
+    assert len(informe.proximos_conciertos) == 2  # respeta el tope
+    assert any("SIMULADOS" in f for f in informe.faltantes)
+    assert {f.nombre for f in informe.fuentes} == {"Wikipedia", "MusicBrainz"}
+    assert not {"api.setlist.fm", "app.ticketmaster.com"} & set(hosts)
+
+
+def test_el_modelo_recibe_la_fuente_simulada_para_poder_avisarla(armar):
+    llm = LLMGuionado(
+        estructuradas=[ruta("identificar")],
+        turnos=[
+            llamar("identificar_cancion", texto=FRAGMENTO),
+            llamar("investigar_artista", artista="Mara Sol"),
+            llamar("responder", tipo="respuesta", mensaje="Fechas simuladas para la demo."),
+        ],
+    )
+    agente, transporte = armar(llm, setlistfm_api_key=None, ticketmaster_api_key=None,
+                               conciertos_demo=True)
+    respuesta = consultar(agente, FRAGMENTO)
+
+    assert respuesta.tipo == "respuesta"
+    assert all(c.fuente == FUENTE_DEMO for c in respuesta.artista.proximos_conciertos)
+    devuelto = dict(llm.sesiones[0].devueltos)["investigar_artista"]
+    assert FUENTE_DEMO in json.dumps(devuelto, ensure_ascii=False)
+    assert "app.ticketmaster.com" not in transporte.externas
+
+
+def test_plan_con_concierto_simulado_lo_avisa_y_no_inventa_enlace_de_entradas(contexto):
+    contexto.concierto = contexto.concierto.model_copy(update={"fuente": FUENTE_DEMO})
+    plan = propuesta()
+    revision = validar(plan, contexto)
+    assert revision.valido, revision.problemas
+    assert any("SIMULADOS" in p for p in previsiones(contexto, plan, revision))
+    assert "Entradas" not in {e.nombre for e in enlaces(contexto, plan, revision)}
+
+
+def test_sin_pais_el_origen_es_la_ciudad_mas_poblada():
+    # Open-Meteo devuelve primero La Paz de México; el viaje sale de La Paz, Bolivia.
+    resultados = [
+        {"name": "La Paz", "country": "México", "country_code": "MX", "latitude": 24.14,
+         "longitude": -110.31, "population": 250141},
+        {"name": "La Paz", "country": "Bolivia", "country_code": "BO", "latitude": -16.5,
+         "longitude": -68.15, "population": 2004652},
+    ]
+    transporte = httpx.MockTransport(lambda r: httpx.Response(200, json={"results": resultados}))
+    geografia = Geografia(ClienteHTTP(timeout_s=5, transporte=transporte))
+    assert asyncio.run(geografia.lugar("La Paz")).codigo_pais == "BO"
+    assert asyncio.run(geografia.lugar("La Paz, México")).codigo_pais == "MX"
 
 
 # ── Textos ───────────────────────────────────────────────────────────────────────────────

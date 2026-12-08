@@ -51,6 +51,8 @@ class ConfigAgente:
     musiq_api_url: str = "http://127.0.0.1:8000"
     # real: llama a las API; grabar: llama y guarda las respuestas; demo: solo usa lo grabado.
     modo_http: str = "real"
+    # Sin claves de conciertos, usar conciertos simulados y marcados como tales (demostración).
+    conciertos_demo: bool = False
     dir_grabaciones: Path = field(default=RAIZ / "backend" / "app" / "agente" / "grabaciones")
     dir_registros: Path = field(default=RAIZ / "registros" / "agente")
 
@@ -69,4 +71,6 @@ def cargar_config() -> ConfigAgente:
         setlistfm_api_key=os.getenv("SETLISTFM_API_KEY") or None,
         musiq_api_url=os.getenv("MUSIQ_API_URL", "http://127.0.0.1:8000").rstrip("/"),
         modo_http=modo,
+        conciertos_demo=os.getenv("AGENTE_CONCIERTOS_DEMO", "").strip().lower()
+        in ("1", "si", "sí", "true"),
     )

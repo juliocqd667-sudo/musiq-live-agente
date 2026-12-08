@@ -34,6 +34,19 @@ function Dato({ titulo, children }) {
   )
 }
 
+// Conciertos de la fuente de demostración (sin claves de setlist.fm o Ticketmaster): el recinto es
+// real, la fecha y el precio no. Se marcan siempre para que nadie los tome por fechas reales.
+const esSimulado = (concierto) => concierto?.fuente?.startsWith('Demo')
+
+function Simulado({ concierto }) {
+  if (!esSimulado(concierto)) return null
+  return (
+    <span className="pill pill-aviso" title="Fecha y precio simulados para la demostración">
+      Simulado
+    </span>
+  )
+}
+
 function lugarDe(concierto) {
   return [concierto.lugar, concierto.ciudad, concierto.pais].filter(Boolean).join(', ')
 }
@@ -59,7 +72,8 @@ function InformeArtista({ informe }) {
         <Dato titulo="Último concierto">
           {informe.ultimo_concierto ? (
             <span>
-              <b>{fecha(informe.ultimo_concierto.fecha)}</b>
+              <b>{fecha(informe.ultimo_concierto.fecha)}</b>{' '}
+              <Simulado concierto={informe.ultimo_concierto} />
               <br />
               {lugarDe(informe.ultimo_concierto)}
               {informe.ultimo_concierto.url && (
@@ -77,7 +91,7 @@ function InformeArtista({ informe }) {
           {proximo ? (
             <span>
               <b>{fecha(proximo.fecha)}</b>
-              {proximo.hora && ` · ${proximo.hora}`}
+              {proximo.hora && ` · ${proximo.hora}`} <Simulado concierto={proximo} />
               <br />
               {lugarDe(proximo)}
               {proximo.precio_min != null && (
@@ -105,7 +119,8 @@ function InformeArtista({ informe }) {
         <ol className="conciertos-live" start={2}>
           {otros.map((concierto) => (
             <li key={`${concierto.fecha} ${concierto.ciudad}`}>
-              <b>{fecha(concierto.fecha)}</b> · {lugarDe(concierto)}
+              <b>{fecha(concierto.fecha)}</b> · {lugarDe(concierto)}{' '}
+              <Simulado concierto={concierto} />
               {concierto.url && (
                 <>
                   {' · '}
@@ -142,7 +157,8 @@ function PlanDeViaje({ plan }) {
     <div className="pila plan-live">
       <div className="hilera-separada">
         <h3 className="subtitulo subtitulo-chico">
-          {TRANSPORTE[propuesta.transporte]} a {plan.concierto.ciudad}
+          {TRANSPORTE[propuesta.transporte]} a {plan.concierto.ciudad}{' '}
+          <Simulado concierto={plan.concierto} />
         </h3>
         {plan.valido ? (
           <span className="pill pill-ok">Revisado por el validador</span>

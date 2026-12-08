@@ -129,7 +129,9 @@ conversación, investiga ese artista.
 - Usa solo datos que devolvieron las herramientas. No inventes fechas, lugares ni precios.
 - Nunca escribas la letra de una canción.
 - No pegues enlaces: la interfaz los muestra junto a tu mensaje.
-- Si una herramienta devuelve "error", corrige y sigue, o explícale el problema al usuario."""
+- Si una herramienta devuelve "error", corrige y sigue, o explícale el problema al usuario.
+- Si un concierto tiene fuente "Demo (simulado)", di una vez, claramente, que esas \
+fechas y precios son simulados para la demostración."""
 
 SISTEMA_IDENTIFICAR = COMUN + """
 4. Al terminar, usa responder con tipo "respuesta", en 4 a 6 líneas: canción y artista, qué está \
@@ -193,7 +195,9 @@ def _para_el_modelo_informe(i: InformeArtista) -> dict:
         "resumen": i.resumen,
         "ultimo_lanzamiento": i.ultimo_lanzamiento.model_dump() if i.ultimo_lanzamiento else None,
         "ultimo_concierto": (
-            i.ultimo_concierto.model_dump(mode="json", include={"fecha", "ciudad", "pais", "lugar"})
+            i.ultimo_concierto.model_dump(
+                mode="json", include={"fecha", "ciudad", "pais", "lugar", "fuente"}
+            )
             if i.ultimo_concierto
             else None
         ),
@@ -202,7 +206,9 @@ def _para_el_modelo_informe(i: InformeArtista) -> dict:
                 "numero": n,
                 **c.model_dump(
                     mode="json",
-                    include={"fecha", "hora", "ciudad", "pais", "lugar", "precio_min", "moneda"},
+                    include={
+                        "fecha", "hora", "ciudad", "pais", "lugar", "precio_min", "moneda", "fuente"
+                    },
                 ),
             }
             for n, c in enumerate(i.proximos_conciertos, start=1)

@@ -1,0 +1,18 @@
+{
+  "_descripcion": "Recintos reales de conciertos para la fuente de demostración. Las coordenadas y monedas son reales; las fechas y precios de los conciertos que se generan con ellos son SIMULADOS. precio_min_rango: rango del precio de la entrada más barata, en la moneda local.",
+  "recintos": [
+    {"lugar": "Teatro al Aire Libre Jaime Laredo", "ciudad": "La Paz", "pais": "Bolivia", "codigo_pais": "BO", "latitud": -16.5046, "longitud": -68.1236, "moneda": "BOB", "precio_min_rango": [150, 350], "peso": 3},
+    {"lugar": "Fexpocruz", "ciudad": "Santa Cruz de la Sierra", "pais": "Bolivia", "codigo_pais": "BO", "latitud": -17.7656, "longitud": -63.1525, "moneda": "BOB", "precio_min_rango": [180, 400], "peso": 3},
+    {"lugar": "Estadio Félix Capriles", "ciudad": "Cochabamba", "pais": "Bolivia", "codigo_pais": "BO", "latitud": -17.3790, "longitud": -66.1612, "moneda": "BOB", "precio_min_rango": [150, 300], "peso": 2},
+    {"lugar": "Arena 1", "ciudad": "Lima", "pais": "Perú", "codigo_pais": "PE", "latitud": -12.0767, "longitud": -77.0841, "moneda": "PEN", "precio_min_rango": [120, 260], "peso": 3},
+    {"lugar": "Movistar Arena", "ciudad": "Santiago", "pais": "Chile", "codigo_pais": "CL", "latitud": -33.4625, "longitud": -70.6619, "moneda": "CLP", "precio_min_rango": [35000, 75000], "peso": 3},
+    {"lugar": "Movistar Arena", "ciudad": "Buenos Aires", "pais": "Argentina", "codigo_pais": "AR", "latitud": -34.5935, "longitud": -58.4473, "moneda": "ARS", "precio_min_rango": [60000, 130000], "peso": 3},
+    {"lugar": "Movistar Arena", "ciudad": "Bogotá", "pais": "Colombia", "codigo_pais": "CO", "latitud": 4.6489, "longitud": -74.0776, "moneda": "COP", "precio_min_rango": [150000, 320000], "peso": 2},
+    {"lugar": "Auditorio Nacional", "ciudad": "Ciudad de México", "pais": "México", "codigo_pais": "MX", "latitud": 19.4248, "longitud": -99.1951, "moneda": "MXN", "precio_min_rango": [900, 1900], "peso": 2},
+    {"lugar": "Coliseo General Rumiñahui", "ciudad": "Quito", "pais": "Ecuador", "codigo_pais": "EC", "latitud": -0.2346, "longitud": -78.5130, "moneda": "USD", "precio_min_rango": [45, 110], "peso": 1},
+    {"lugar": "Estadio Defensores del Chaco", "ciudad": "Asunción", "pais": "Paraguay", "codigo_pais": "PY", "latitud": -25.2921, "longitud": -57.6211, "moneda": "PYG", "precio_min_rango": [300000, 600000], "peso": 1},
+    {"lugar": "Allianz Parque", "ciudad": "São Paulo", "pais": "Brasil", "codigo_pais": "BR", "latitud": -23.5275, "longitud": -46.6784, "moneda": "BRL", "precio_min_rango": [220, 480], "peso": 1},
+    {"lugar": "WiZink Center", "ciudad": "Madrid", "pais": "España", "codigo_pais": "ES", "latitud": 40.4240, "longitud": -3.6718, "moneda": "EUR", "precio_min_rango": [45, 85], "peso": 1},
+    {"lugar": "Kaseya Center", "ciudad": "Miami", "pais": "Estados Unidos", "codigo_pais": "US", "latitud": 25.7814, "longitud": -80.1870, "moneda": "USD", "precio_min_rango": [65, 140], "peso": 1}
+  ]
+}

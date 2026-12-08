@@ -18,6 +18,7 @@ from collections.abc import Awaitable, Callable
 from datetime import date, datetime
 from urllib.parse import quote
 
+from backend.app.agente.demo import FUENTE_DEMO, conciertos_demo
 from backend.app.agente.esquemas import Concierto, Fuente, InformeArtista, Lanzamiento
 from backend.app.agente.http import ClienteHTTP, FuenteNoDisponible
 from backend.app.agente.textos import contiene_nombre, mismo_nombre
@@ -64,7 +65,9 @@ class Investigador:
         max_proximos: int,
         hoy: Callable[[], date] = date.today,
         pausa_musicbrainz_s: float = 1.0,  # MusicBrainz pide como máximo una consulta por segundo
+        conciertos_demo: bool = False,  # sin clave, usar conciertos simulados (demo/__init__.py)
     ):
+        self.conciertos_demo = conciertos_demo
         self.pausa_musicbrainz_s = pausa_musicbrainz_s
         self.http = http
         self.setlistfm_api_key = setlistfm_api_key
@@ -138,6 +141,8 @@ class Investigador:
 
     async def setlistfm(self, artista: str) -> Concierto:
         if not self.setlistfm_api_key:
+            if self.conciertos_demo:
+                return conciertos_demo(artista, self.hoy())[0]
             raise SinClave("falta SETLISTFM_API_KEY en .env")
         datos = await self.http.get_json(
             SETLISTFM,
@@ -178,6 +183,8 @@ class Investigador:
 
     async def ticketmaster(self, artista: str) -> list[Concierto]:
         if not self.ticketmaster_api_key:
+            if self.conciertos_demo:
+                return conciertos_demo(artista, self.hoy())[1][: self.max_proximos]
             raise SinClave("falta TICKETMASTER_API_KEY en .env")
         datos = await self.http.get_json(
             TICKETMASTER,
@@ -285,6 +292,13 @@ class Investigador:
                     informe.fuentes.append(Fuente(nombre="setlist.fm", url=valor.url))
             elif nombre == "Ticketmaster":
                 informe.proximos_conciertos = valor
-                informe.fuentes.append(Fuente(nombre="Ticketmaster", url=valor[0].url or ""))
+                if valor[0].url:
+                    informe.fuentes.append(Fuente(nombre="Ticketmaster", url=valor[0].url))
+        todos = [informe.ultimo_concierto, *informe.proximos_conciertos]
+        if any(c and c.fuente == FUENTE_DEMO for c in todos):
+            informe.faltantes.append(
+                "Conciertos: SIMULADOS para la demostración (faltan las claves de setlist.fm o "
+                "Ticketmaster); los recintos son reales, las fechas y precios no"
+            )
         informe.segundos_sumados = round(sumados, 2)
         return informe

@@ -75,6 +75,7 @@ class AgenteMusiqLive:
                 ticketmaster_api_key=config.ticketmaster_api_key,
                 max_proximos=config.max_proximos_conciertos,
                 hoy=hoy,
+                conciertos_demo=config.conciertos_demo,
             ),
             Planificador(llm, http, config.referencias, config.max_revisiones_plan, hoy),
         )

@@ -20,6 +20,7 @@ from urllib.parse import quote, urlencode
 
 from backend.app.agente.bitacora import Cronometro
 from backend.app.agente.config import ReferenciasViaje
+from backend.app.agente.demo import FUENTE_DEMO
 from backend.app.agente.esquemas import (
     Clima,
     Concierto,
@@ -186,7 +187,12 @@ class Geografia:
             resultados = del_pais or resultados
         if not resultados:
             return None
-        r = resultados[0]
+        # El geocodificador no ordena por tamaño: «La Paz» trae primero la de México. Se elige la
+        # ciudad más poblada con ese nombre (La Paz, Bolivia), salvo que se diga el país.
+        def preferencia(r: dict) -> tuple[bool, int]:
+            return not mismo_nombre(r.get("name", ""), ciudad), -(r.get("population") or 0)
+
+        r = min(resultados, key=preferencia)
         return Lugar(
             nombre=r["name"],
             pais=r.get("country", "?"),
@@ -450,9 +456,14 @@ def previsiones(ctx: Contexto, propuesta: PropuestaViaje, revision: Revision) ->
         lista.append("Seguro de viaje con cobertura médica.")
         if c.moneda and ctx.bs_por_unidad and c.moneda.upper() in ctx.bs_por_unidad:
             tasa = ctx.bs_por_unidad[c.moneda.upper()]
-            lista.append(f"Moneda local: {c.moneda} (1 {c.moneda} ≈ {tasa:.2f} Bs hoy).")
+            unidades = 1 if tasa >= 0.1 else 1000  # 1 COP ≈ 0,0017 Bs: mejor por cada 1000
+            lista.append(f"Moneda local: {c.moneda} ({unidades} {c.moneda} ≈ "
+                         f"{tasa * unidades:.2f} Bs hoy).")
     if c.url:
         lista.append(f"Compra la entrada solo en el enlace oficial ({c.fuente}).")
+    if c.fuente == FUENTE_DEMO:
+        lista.append("Fecha y precio SIMULADOS para la demostración: confírmalos en los canales "
+                     "oficiales del artista antes de comprar nada.")
     if propuesta.transporte == "avion":
         horas_antes = 3 if ctx.internacional else 2
         lista.append(f"Llega al aeropuerto {horas_antes} h antes del vuelo.")
