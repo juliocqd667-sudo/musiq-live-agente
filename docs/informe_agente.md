@@ -116,18 +116,27 @@ Están en `backend/tests/test_agente.py`. Se ejecutan con
 | 11 | Validación de entrada | `test_entrada_invalida_es_422_sin_llamar_al_modelo` (5 casos), `test_sin_clave_de_gemini_responde_503` | Conversación vacía, demasiado larga, etc. | 422, o 503 si falta la clave. ✅ |
 | 12 | Validador del plan | `test_validador_*` (10 casos) | Fechas pasadas o mal escritas, llegada tarde, entrada barata, sin presupuesto… | Cada problema detectado por el código. ✅ |
 
-Resultado: **33 pruebas del agente aprobadas**, más las 267 del proyecto base (300 en total).
+| 13 | Conciertos de demostración | `test_conciertos_demo_son_repetibles_futuros_y_estan_marcados`, `test_sin_claves_el_modo_demo_avisa_y_no_consulta_esas_api`, `test_el_modelo_recibe_la_fuente_simulada_para_poder_avisarla`, `test_plan_con_concierto_simulado_lo_avisa_y_no_inventa_enlace_de_entradas` | Sin claves de setlist.fm ni Ticketmaster, con `AGENTE_CONCIERTOS_DEMO=1` | Fechas repetibles y futuras, fuente «Demo (simulado)», sin enlaces de entradas, aviso en el informe, en el mensaje y en el plan. Apagado por defecto. ✅ |
+| 14 | Ubicación del origen | `test_sin_pais_el_origen_es_la_ciudad_mas_poblada` | «La Paz» (el geocodificador trae primero la de México) | Sin país, se elige La Paz, Bolivia; con «La Paz, México», la de México. ✅ |
+
+Resultado: **38 pruebas del agente aprobadas**, más las 267 del proyecto base (305 en total).
 
 **Ejecuciones reales con Gemini** (8 dic 2026), guardadas en [evidencias/](evidencias/): caso válido
 con el clasificador real («Cuando Nadie Ve», Morat, probabilidad 1.0), ruta viaje, fuera de
-alcance, y un 503 de Gemini manejado con un mensaje claro.
+alcance, y un 503 de Gemini manejado con un mensaje claro. Con los conciertos de demostración
+(evidencias 5 y 6), la ruta viaje completa: identifica la canción, investiga al artista y arma un
+plan validado de La Paz a Bogotá en avión (3172 km, Bs 5585 de un presupuesto de Bs 6000) con el
+clima, los feriados y el tipo de cambio reales. La fecha y el precio del concierto son simulados,
+y así lo dicen la respuesta y el plan.
 
 ## 7. Limitaciones
 
 - Los costos de transporte, hospedaje y comida son referencias en `params.yaml`, no tarifas en
   vivo. El validador las usa como mínimo razonable, y los enlaces llevan a los precios reales.
 - Los próximos conciertos dependen de Ticketmaster, que no cubre todos los países. Sin esa clave,
-  el agente avisa que no pudo consultar los conciertos.
+  el agente avisa que no pudo consultar los conciertos. Para la demostración se puede activar
+  `AGENTE_CONCIERTOS_DEMO=1`: recintos reales con fechas y precios simulados, siempre marcados
+  como simulados y sin enlace de entradas. No son fechas reales del artista.
 - Gemini a veces responde 503 por picos de demanda. Cada llamada tiene un tiempo límite, se
   reintenta y luego se pasa a un modelo de respaldo (`modelos_respaldo` en `params.yaml`). Si
   ninguno responde, el agente lo dice y la bitácora guarda el error.

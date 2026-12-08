@@ -27,7 +27,7 @@ Patrones agénticos: **Enrutamiento**, **Uso de herramientas**, **Paralelizació
 | Tope de llamadas a herramientas | `params.yaml`, sección `agente`: `max_pasos: 6`, `max_herramientas: 8`, `max_revisiones_plan: 2` y tiempos límite |
 | Registro de ruta, herramientas, resultados y errores | `bitacora.py` guarda un JSONL por ejecución en `registros/agente/`. Hay ejecuciones reales con Gemini en [docs/evidencias/](docs/evidencias/) |
 | Al menos 2 patrones, justificados | 4 patrones: Enrutamiento (`router.py`), Uso de herramientas (`especialista.py`), Paralelización (`investigacion.py`) y Planificación (`planificacion.py`). Justificación en [docs/informe_agente.md](docs/informe_agente.md#3-patrones-aplicados) |
-| Al menos 5 pruebas reproducibles: válida, otra ruta o patrón, incompleta, fuera de alcance y falla del servicio | `backend/tests/test_agente.py`, con 33 pruebas que pasan; matriz en [el informe](docs/informe_agente.md#6-matriz-de-pruebas) |
+| Al menos 5 pruebas reproducibles: válida, otra ruta o patrón, incompleta, fuera de alcance y falla del servicio | `backend/tests/test_agente.py`, con 38 pruebas que pasan; matriz en [el informe](docs/informe_agente.md#6-matriz-de-pruebas) |
 | Repositorio individual: versión base, historial de autoría e instrucciones | Esta página: [Versión base](#versión-base) y [Configurar y ejecutar](#configurar-las-claves). Historial: `git log base-primer-parcial..HEAD` |
 | Informe técnico con diagrama, patrones, matriz y declaración de uso de IA | [docs/informe_agente.md](docs/informe_agente.md) |
 
@@ -76,7 +76,12 @@ Copia `.env.example` a `.env` (si no lo hiciste) y completa:
 | `TICKETMASTER_API_KEY` | Próximos conciertos | Gratis en [developer.ticketmaster.com](https://developer.ticketmaster.com) (la «Consumer Key»). |
 | `SETLISTFM_API_KEY` | Último concierto | Gratis en [api.setlist.fm](https://api.setlist.fm/docs/1.0/index.html). |
 
-Sin las dos últimas, el agente funciona y avisa qué dato no pudo averiguar. Wikipedia,
+Sin las dos últimas, el agente funciona y avisa qué dato no pudo averiguar. Para demostrar la
+ruta de viaje sin esas claves, `AGENTE_CONCIERTOS_DEMO=1` usa **conciertos de demostración**: los
+recintos son reales (`backend/app/agente/demo/recintos.json`, con coordenadas y moneda), pero las
+fechas y los precios son **simulados**. Cada uno lleva la fuente «Demo (simulado)»: el agente lo
+dice en su respuesta, el plan lo pone en las previsiones y la web lo marca con la etiqueta
+**Simulado**. No tienen enlace de entradas. Por defecto está apagado (`0`). Wikipedia,
 MusicBrainz, Open-Meteo (ubicación y clima), el tipo de cambio y los feriados no necesitan clave.
 El modelo principal es `gemini-3.5-flash-lite`, con respaldos si está saturado (Gemini a veces responde 503 por
 picos de demanda). Se cambia con `GEMINI_MODELO`; los respaldos y los límites están en la sección `agente`
