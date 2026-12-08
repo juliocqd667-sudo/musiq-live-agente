@@ -72,7 +72,10 @@ api:
 # Agente Musiq Live (backend/app/agente): de la canción identificada al concierto del artista.
 # La clave de Gemini y las de las fuentes de conciertos van en .env, nunca aquí.
 agente:
-  modelo: gemini-3.8-flash      # se cambia con GEMINI_MODELO en .env
+  modelo: gemini-3.5-flash-lite # rápido (2-5 s por llamada); se cambia con GEMINI_MODELO en .env
+  # Si el modelo está saturado (503 / 429) o no responde a tiempo, se prueba el siguiente.
+  modelos_respaldo: [gemini-3.1-flash-lite, gemini-3.8-flash]
+  timeout_llm_s: 25             # tiempo límite de cada llamada al modelo
   umbral_router: 0.6            # confianza mínima del router; por debajo, pide una aclaración
   max_pasos: 6                  # vueltas del bucle de herramientas de un especialista
   max_herramientas: 8           # herramientas ejecutadas por consulta, sumando todas las vueltas

@@ -5,6 +5,7 @@ o abrir una sesión con herramientas (especialista). Así se prueba con un model
 internet, y se puede cambiar de proveedor sin tocar el resto. La implementación real es Gemini.
 """
 
+import asyncio
 from dataclasses import dataclass, field
 from typing import Any, Protocol, TypeVar
 
@@ -55,20 +56,52 @@ class LLM(Protocol):
 
 
 class LLMGemini:
-    def __init__(self, api_key: str, modelo: str, temperatura: float = 0.2):
+    def __init__(
+        self,
+        api_key: str,
+        modelo: str,
+        temperatura: float = 0.2,
+        respaldos: list[str] | None = None,
+        timeout_s: float = 25,
+    ):
         from google import genai  # se importa aquí: las pruebas no necesitan la librería
 
         self._cliente = genai.Client(api_key=api_key)
         self.nombre = modelo
+        self.modelos = [modelo, *(m for m in respaldos or [] if m != modelo)]
         self.temperatura = temperatura
+        self.timeout_s = timeout_s
+        self.usados: list[str] = []  # modelos que respondieron en la consulta actual
 
-    async def _generar(self, contenidos, config):
-        try:
-            return await self._cliente.aio.models.generate_content(
-                model=self.nombre, contents=contenidos, config=config
-            )
-        except Exception as e:  # red, cuota, clave inválida: el agente decide qué responder
-            raise ErrorLLM(f"{type(e).__name__}: {e}") from e
+    async def _generar(self, contenidos, config, modelo: str | None = None):
+        """Llama al modelo con tiempo límite. Si está saturado o no responde, usa el respaldo.
+
+        Una sesión con herramientas pasa su modelo: Gemini guarda firmas de razonamiento en el
+        historial, así que primero se insiste con ese modelo y solo después se prueba otro.
+        """
+        errores = []
+        # Cada modelo se intenta 2 veces (los 503 de Gemini suelen ser picos de un segundo). En
+        # una sesión se insiste más con su modelo y, si sigue saturado, se usa un respaldo.
+        orden = [modelo] * 3 if modelo else []
+        orden += [m for m in self.modelos for _ in range(2) if m != modelo]
+        for nombre in orden:
+            if errores and ("503" in errores[-1] or "429" in errores[-1]):
+                await asyncio.sleep(1.5)  # pico de demanda: se espera un poco antes de reintentar
+            try:
+                respuesta = await asyncio.wait_for(
+                    self._cliente.aio.models.generate_content(
+                        model=nombre, contents=contenidos, config=config
+                    ),
+                    self.timeout_s,
+                )
+                if nombre not in self.usados:
+                    self.usados.append(nombre)
+                return respuesta, nombre
+            except TimeoutError:
+                errores.append(f"{nombre}: no respondió en {self.timeout_s:.0f} s")
+            except Exception as e:  # saturado, cuota, red: se prueba el siguiente
+                errores.append(f"{nombre}: {type(e).__name__}: {str(e)[:120]}")
+        raise ErrorLLM(" | ".join(errores))
 
     async def estructurado(self, esquema: type[T], *, sistema: str, prompt: str) -> T:
         from google.genai import types
@@ -79,7 +112,7 @@ class LLMGemini:
             response_schema=esquema,
             temperature=self.temperatura,
         )
-        respuesta = await self._generar(prompt, config)
+        respuesta, _ = await self._generar(prompt, config)
         if isinstance(respuesta.parsed, esquema):
             return respuesta.parsed
         try:
@@ -105,6 +138,7 @@ class SesionGemini:
 
         self._llm = llm
         self._types = types
+        self._modelo: str | None = None  # el primero que responda queda para toda la sesión
         self._config = types.GenerateContentConfig(
             system_instruction=sistema,
             tools=[
@@ -137,7 +171,9 @@ class SesionGemini:
         ]
 
     async def siguiente(self) -> list[LlamadaHerramienta]:
-        respuesta = await self._llm._generar(self._contenidos, self._config)
+        respuesta, self._modelo = await self._llm._generar(
+            self._contenidos, self._config, self._modelo
+        )
         if not respuesta.candidates or respuesta.candidates[0].content is None:
             raise ErrorLLM("El modelo no devolvió contenido")
         # Se guarda tal cual: Gemini necesita sus «thought signatures» en el historial.

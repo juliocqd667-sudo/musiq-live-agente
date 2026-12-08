@@ -32,6 +32,8 @@ class ReferenciasViaje:
 @dataclass(frozen=True)
 class ConfigAgente:
     modelo: str
+    modelos_respaldo: list[str]
+    timeout_llm_s: float
     umbral_router: float
     max_pasos: int
     max_herramientas: int

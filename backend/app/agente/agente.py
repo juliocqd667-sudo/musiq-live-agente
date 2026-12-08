@@ -85,6 +85,8 @@ class AgenteMusiqLive:
 
     async def atender(self, consulta: ConsultaAgente) -> RespuestaAgente:
         validar_consulta(consulta, self.config)
+        if hasattr(self.llm, "usados"):
+            self.llm.usados = []
         bitacora = Bitacora(
             self.llm.nombre, self.config.dir_registros if self.guardar_bitacora else None
         )
@@ -110,6 +112,10 @@ class AgenteMusiqLive:
         except ErrorLLM as e:
             bitacora.anotar("error", "llm_no_disponible", {"error": str(e)})
 
+        # Modelos que respondieron de verdad (puede entrar un respaldo si el principal falla).
+        usados = getattr(self.llm, "usados", None)
+        if usados:
+            bitacora.modelo = ", ".join(usados)
         respuesta = RespuestaAgente(
             tipo=tipo,
             mensaje=mensaje,
@@ -134,4 +140,10 @@ def crear_agente(config: ConfigAgente) -> AgenteMusiqLive:
         modo=config.modo_http,
         dir_grabaciones=config.dir_grabaciones,
     )
-    return AgenteMusiqLive(config, LLMGemini(config.gemini_api_key, config.modelo), http)
+    llm = LLMGemini(
+        config.gemini_api_key,
+        config.modelo,
+        respaldos=config.modelos_respaldo,
+        timeout_s=config.timeout_llm_s,
+    )
+    return AgenteMusiqLive(config, llm, http)
