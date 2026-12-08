@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { anchoDeBarra, porcentaje } from '../busqueda.js'
 import EraEsta from '../components/EraEsta.jsx'
 import { IconoAlerta, IconoAtras, IconoNota } from '../components/Iconos.jsx'
+import PanelMusiqLive from '../components/PanelMusiqLive.jsx'
 
 const NOMBRE_DEL_ORIGEN = { texto: 'Texto', voz: 'Voz', archivo: 'Archivo' }
 
@@ -124,6 +125,8 @@ export default function Resultado() {
 
         <EraEsta busqueda={busqueda} alResponder={alResponder} />
       </section>
+
+      {origen !== 'archivo' && <PanelMusiqLive texto={texto} artista={resultado.artista} />}
 
       <section className="tarjeta pila" aria-labelledby="otras-candidatas">
         <h2 id="otras-candidatas" className="subtitulo">

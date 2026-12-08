@@ -1249,3 +1249,148 @@ a:hover {
   border: 1px solid var(--line);
   border-radius: 0.75rem;
 }
+
+/* Musiq Live: panel en el resultado, conversación, plan de viaje y bitácora */
+.panel-live {
+  border-color: var(--accent);
+}
+
+.mensaje-live {
+  font-size: 1.0625rem;
+  line-height: 1.55;
+  white-space: pre-line;
+}
+
+.datos-live {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: 0.75rem;
+}
+
+.dato-live {
+  padding: 0.875rem 1rem;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 0.875rem;
+  line-height: 1.45;
+}
+
+.conciertos-live,
+.lista-live {
+  margin: 0;
+  padding-left: 1.25rem;
+  line-height: 1.5;
+}
+
+.conciertos-live li + li,
+.lista-live li + li {
+  margin-top: 0.25rem;
+}
+
+.plan-live {
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+}
+
+.costos-live td:last-child {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.total-live td {
+  font-weight: 800;
+  border-top: 2px solid var(--line-strong);
+}
+
+.ok-live {
+  color: var(--ok);
+  font-weight: 700;
+}
+
+.aviso-live {
+  color: var(--warn);
+  font-weight: 700;
+}
+
+.dos-columnas-live {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 1rem 1.5rem;
+}
+
+.bitacora-live {
+  padding: 0.75rem 1rem;
+  background: var(--surface-2);
+  border-radius: 0.875rem;
+  font-size: 0.9375rem;
+}
+
+.bitacora-live summary {
+  cursor: pointer;
+  color: var(--muted);
+}
+
+.pasos-live {
+  margin: 0.75rem 0;
+  padding-left: 1.5rem;
+}
+
+.pasos-live li + li {
+  margin-top: 0.375rem;
+}
+
+.pasos-live pre {
+  margin: 0.25rem 0 0;
+  padding: 0.5rem 0.75rem;
+  overflow-x: auto;
+  background: var(--bg);
+  border-radius: 0.5rem;
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.tipo-router,
+.tipo-llm {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.tipo-herramienta,
+.tipo-cierre {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+
+.tipo-compuerta,
+.tipo-error {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+.chat-live {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+}
+
+.burbuja-live {
+  max-width: 100%;
+  padding: 0.875rem 1.125rem;
+  border-radius: 1.125rem;
+}
+
+.burbuja-usuario {
+  align-self: flex-end;
+  max-width: min(32rem, 90%);
+  background: var(--accent-soft);
+  white-space: pre-line;
+}
+
+.burbuja-agente {
+  align-self: stretch;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}

@@ -68,3 +68,7 @@ export const verMetricas = () => pedir('/api/metrics')
 export const verCatalogo = () => pedir('/api/catalogo')
 
 export const verEstado = () => pedir('/api/health')
+
+// Musiq Live: se envía la conversación completa ({ rol: 'usuario' | 'agente', texto }).
+export const consultarAgente = (mensajes) =>
+  pedir('/api/agente', { metodo: 'POST', json: { mensajes } })
